@@ -268,7 +268,7 @@ const Analytics = () => {
                     
                     <div className="h-[400px] md:h-[450px] w-full">
                         <ResponsiveContainer width="100%" height="100%">
-                            <AreaChart data={data} margin={{ bottom: activeTab !== 'daily' ? 30 : 10 }}>
+                            <AreaChart data={data} margin={{ bottom: 30 }}>
                                 <defs>
                                     <linearGradient id="colorLevel" x1="0" y1="0" x2="0" y2="1">
                                         <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3}/>
@@ -279,12 +279,11 @@ const Analytics = () => {
                                 <XAxis 
                                     dataKey={activeTab === 'daily' ? 'time' : 'dateLabel'} 
                                     stroke="#475569" 
-                                    tick={activeTab !== 'daily' ? <AngledTick /> : { fill: '#64748b', fontWeight: 700, fontSize: 11 }} 
+                                    tick={<AngledTick />} 
                                     interval={xTickInterval}
-                                    dy={activeTab === 'daily' ? 15 : 0}
                                     axisLine={false}
                                     tickLine={false}
-                                    height={activeTab !== 'daily' ? 60 : 40}
+                                    height={60}
                                 />
                                 <YAxis 
                                     stroke="#475569" 
