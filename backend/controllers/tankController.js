@@ -127,7 +127,8 @@ const updateLevelESP32 = async (req, res) => {
         // Calculate level percentage
         // Let's assume distance is measured from the top of the tank to the water surface.
         // Level % = ((tankHeight - distance) / tankHeight) * 100
-        let levelPercent = ((tank.tankHeight - distance) / tank.tankHeight) * 100;
+        const height = tank.tankHeight > 0 ? tank.tankHeight : 100;
+        let levelPercent = ((height - distance) / height) * 100;
 
         // Bound the values between 0 and 100
         if (levelPercent > 100) levelPercent = 100;

@@ -1,4 +1,5 @@
 const mqtt = require('mqtt');
+const mongoose = require('mongoose');
 const Tank = require('../models/Tank');
 const Log = require('../models/Log');
 
@@ -23,6 +24,12 @@ client.on('message', async (topic, message) => {
     if (parts.length === 4 && parts[0] === 'watermonitor' && parts[1] === 'tank' && parts[3] === 'level') {
         const tankId = parts[2];
         try {
+            // Validate tankId format to prevent Mongoose CastError exceptions
+            if (!mongoose.Types.ObjectId.isValid(tankId)) {
+                console.log(`MQTT: Invalid Tank ID format in topic: "${tankId}"`);
+                return;
+            }
+
             const data = JSON.parse(message.toString());
             const distance = data.distance;
             const apiKey = data.apiKey;
@@ -38,7 +45,9 @@ client.on('message', async (topic, message) => {
                 return;
             }
 
-            let levelPercent = ((tank.tankHeight - distance) / tank.tankHeight) * 100;
+            // Safe height calculation to prevent Division-by-Zero errors
+            const height = tank.tankHeight > 0 ? tank.tankHeight : 100;
+            let levelPercent = ((height - distance) / height) * 100;
             if (levelPercent > 100) levelPercent = 100;
             if (levelPercent < 0) levelPercent = 0;
 

@@ -1,9 +1,17 @@
 const Log = require('../models/Log');
 const Tank = require('../models/Tank');
-// Native JS dates used.
+const mongoose = require('mongoose');
 
-// Helper to get tank by user
-const getUserTankId = async (userId) => {
+// Helper to get tank by user or validate ownership if a tankId is provided
+const getValidatedTankId = async (userId, queryTankId) => {
+    if (queryTankId) {
+        // Prevent CastError if queryTankId is not a valid ObjectId
+        if (!mongoose.Types.ObjectId.isValid(queryTankId)) {
+            return null;
+        }
+        const tank = await Tank.findOne({ _id: queryTankId, userId });
+        return tank ? tank._id : null;
+    }
     const tank = await Tank.findOne({ userId });
     return tank ? tank._id : null;
 };
@@ -13,8 +21,8 @@ const getUserTankId = async (userId) => {
 // @access  Private
 const getDailyAnalytics = async (req, res) => {
     try {
-        const tankId = await getUserTankId(req.user._id);
-        if (!tankId) return res.status(404).json({ message: 'Tank not found' });
+        const tankId = await getValidatedTankId(req.user._id, req.query.tankId);
+        if (!tankId) return res.status(404).json({ message: 'Tank not found or access denied' });
 
         // Last 24 hours logs
         const start = new Date(new Date().getTime() - 24 * 60 * 60 * 1000);
@@ -31,8 +39,8 @@ const getDailyAnalytics = async (req, res) => {
 // @access  Private
 const getWeeklyAnalytics = async (req, res) => {
     try {
-        const tankId = await getUserTankId(req.user._id);
-        if (!tankId) return res.status(404).json({ message: 'Tank not found' });
+        const tankId = await getValidatedTankId(req.user._id, req.query.tankId);
+        if (!tankId) return res.status(404).json({ message: 'Tank not found or access denied' });
 
         // Grouping by day for the last 7 days
         const start = new Date(new Date().setDate(new Date().getDate() - 7));
@@ -61,8 +69,8 @@ const getWeeklyAnalytics = async (req, res) => {
 // @access  Private
 const getMonthlyAnalytics = async (req, res) => {
     try {
-        const tankId = await getUserTankId(req.user._id);
-        if (!tankId) return res.status(404).json({ message: 'Tank not found' });
+        const tankId = await getValidatedTankId(req.user._id, req.query.tankId);
+        if (!tankId) return res.status(404).json({ message: 'Tank not found or access denied' });
 
         // Last 30 days
         const start = new Date(new Date().setDate(new Date().getDate() - 30));
