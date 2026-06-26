@@ -152,12 +152,23 @@ const updateLevelESP32 = async (req, res) => {
 
         await tank.save();
 
-        // Log the current state
-        await Log.create({
-            tankId: tank._id,
-            level: tank.currentLevel,
-            motorStatus: tank.motorStatus
-        });
+        // Delta Logging: Only create a log entry if:
+        // 1. Motor state changes (ON <-> OFF)
+        // 2. Water level shifts by 2% or more since the last log
+        // 3. More than 15 minutes have elapsed since the last log (heartbeat)
+        const lastLog = await Log.findOne({ tankId: tank._id }).sort({ timestamp: -1 });
+        const shouldLog = !lastLog ||
+                          lastLog.motorStatus !== tank.motorStatus ||
+                          Math.abs(lastLog.level - tank.currentLevel) >= 2 ||
+                          (Date.now() - new Date(lastLog.timestamp).getTime()) >= 15 * 60 * 1000;
+
+        if (shouldLog) {
+            await Log.create({
+                tankId: tank._id,
+                level: tank.currentLevel,
+                motorStatus: tank.motorStatus
+            });
+        }
 
         res.json({ success: true, motorStatus: tank.motorStatus, level: tank.currentLevel });
     } catch (error) {
